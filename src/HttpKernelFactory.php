@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Framework\Routing;
 
-use Framework\Http\ErrorMapper;
+use Framework\Http\DiagnosticPolicy;
+use Framework\Http\RequestTransport;
 use Framework\Http\ResultResolver;
-use LogicException;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\HttpKernel;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-/** Один нативный kernel; matching выполняется до него. */
+/* Один нативный kernel; matching выполняется до него. */
 final class HttpKernelFactory
 {
     /** @param class-string<ResultResolver>|null $resultResolver */
@@ -26,17 +26,24 @@ final class HttpKernelFactory
         RequestStack $stack,
         ContainerInterface $container,
         ?string $resultResolver = null,
+        DiagnosticPolicy $diagnostics = new DiagnosticPolicy(),
+        ?RequestTransport $transport = null,
     ): HttpKernel {
         $events = new EventDispatcher();
-        $events->addListener(KernelEvents::EXCEPTION, static function (ExceptionEvent $event): void {
-            $event->setResponse(ErrorMapper::fromThrowable($event->getThrowable()));
+        $events->addListener(KernelEvents::EXCEPTION, static function (ExceptionEvent $event) use ($diagnostics, $transport): void {
+            try {
+                $original = $transport?->original($event->getRequest());
+            } catch (\Throwable) {
+                $original = null;
+            }
+            $event->setResponse($diagnostics->response($event->getThrowable(), $original));
         });
 
         if ($resultResolver !== null) {
             $events->addListener(KernelEvents::VIEW, static function (ViewEvent $event) use ($container, $resultResolver): void {
                 $resolver = $container->get($resultResolver);
                 if (!$resolver instanceof ResultResolver) {
-                    throw new LogicException('Invalid result resolver.');
+                    throw new \LogicException('Invalid result resolver.');
                 }
                 $response = $resolver->resolve($event->getRequest(), $event->getControllerResult());
                 if ($response !== null) {
