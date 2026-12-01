@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Dispatch;
 
-use Sloyka\Http\ErrorMapper;
-use Sloyka\Http\MiddlewarePipeline;
+use Sloyka\Routing\Routes\RouteCollectionFactory;
+use Sloyka\Routing\Routes\RouteDefinition;
+use Sloyka\Routing\Routes\RouteRegistry;
+use Sloyka\Http\Errors\ErrorMapper;
+use Sloyka\Http\Middleware\MiddlewarePipeline;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernel;

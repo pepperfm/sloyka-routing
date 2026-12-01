@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Dispatch;
 
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;

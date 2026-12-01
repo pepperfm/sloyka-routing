@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Routes;
 
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;

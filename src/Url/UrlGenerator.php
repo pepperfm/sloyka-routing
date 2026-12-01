@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Url;
 
-use Sloyka\Http\HostPolicy;
+use Sloyka\Routing\Routes\RouteCollectionFactory;
+use Sloyka\Routing\Routes\RouteRegistry;
+use Sloyka\Http\Transport\HostPolicy;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Exception\InvalidParameterException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;

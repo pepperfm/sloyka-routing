@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Routes;
 
 /*
  * Неизменяемое объявление маршрута, без разрешения обработчика.

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Dispatch;
 
-use Sloyka\Http\InputError;
+use Sloyka\Http\Errors\InputError;
 use Sloyka\Http\Request as SloykaRequest;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;

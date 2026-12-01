@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Sloyka\Routing;
+namespace Sloyka\Routing\Dispatch;
 
-use Sloyka\Http\DiagnosticPolicy;
-use Sloyka\Http\RequestTransport;
-use Sloyka\Http\ResultResolverContract;
+use Sloyka\Http\Diagnostics\DiagnosticPolicy;
+use Sloyka\Http\Transport\RequestTransport;
+use Sloyka\Http\Response\ResultResolverContract;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -57,11 +57,11 @@ final class HttpKernelFactory
         }
 
         return new HttpKernel(
-            $events,
-            $controllers,
-            $stack,
-            new ArgumentResolver(argumentValueResolvers: [$arguments]),
-            true,
+            dispatcher: $events,
+            resolver: $controllers,
+            requestStack: $stack,
+            argumentResolver: new ArgumentResolver(argumentValueResolvers: [$arguments]),
+            handleAllThrowables: true,
         );
     }
 }
