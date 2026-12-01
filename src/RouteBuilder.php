@@ -4,22 +4,37 @@ declare(strict_types=1);
 
 namespace Sloyka\Routing;
 
-/* Fluent handle, действующий только до завершения деклараций. */
+/*
+ * Fluent handle, действующий только до завершения деклараций.
+ */
 final class RouteBuilder
 {
     private ?string $name = null;
-    /** @var array<string, string> */
+
+    /**
+     * @var array<string, string>
+     */
     private array $constraints = [];
-    /** @var list<\Closure|string> */
+
+    /**
+     * @var list<\Closure|string>
+     */
     private array $middleware = [];
+
     private bool $frozen = false;
 
-    /** @param \Closure|array{string, string} $handler */
+    /**
+     * @param array{string, string}|\Closure $handler
+     */
     public function __construct(
         private readonly string $method,
         private readonly string $path,
-        private readonly \Closure|array $handler,
+        private readonly array|\Closure $handler,
     ) {
+    }
+
+    private function __clone()
+    {
     }
 
     public function name(string $name): self
@@ -57,7 +72,9 @@ final class RouteBuilder
         return $this;
     }
 
-    /** @internal */
+    /**
+     * @internal
+     */
     public function freeze(): RouteDefinition
     {
         $this->ensureOpen();
@@ -66,14 +83,16 @@ final class RouteBuilder
         return new RouteDefinition(
             $this->method,
             $this->path,
-            $this->name ?? throw new \InvalidArgumentException('Route name is required: ' . $this->path),
+            $this->name ?? throw new \InvalidArgumentException("Route name is required: $this->path"),
             $this->handler,
             $this->constraints,
             $this->middleware,
         );
     }
 
-    /** @internal */
+    /**
+     * @internal
+     */
     public function close(): void
     {
         $this->frozen = true;
@@ -84,9 +103,5 @@ final class RouteBuilder
         if ($this->frozen) {
             throw new \LogicException('Route declarations are frozen.');
         }
-    }
-
-    private function __clone()
-    {
     }
 }

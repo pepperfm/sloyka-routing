@@ -4,27 +4,42 @@ declare(strict_types=1);
 
 namespace Sloyka\Routing;
 
-/* Декларативный API: GET включает HEAD fallback; POST отдельно. */
+/*
+ * Декларативный API: GET включает HEAD fallback; POST отдельно.
+ */
 final class Router
 {
-    /** @var list<RouteBuilder> */
+    /**
+     * @var list<RouteBuilder>
+     */
     private array $routes = [];
+
     private bool $frozen = false;
 
-    /** @param \Closure|array{string, string} $handler */
-    public function get(string $path, \Closure|array $handler): RouteBuilder
+    private function __clone()
+    {
+    }
+
+    /**
+     * @param array{string, string}|\Closure $handler
+     */
+    public function get(string $path, array|\Closure $handler): RouteBuilder
     {
         return $this->add('GET', $path, $handler);
     }
 
-    /** @param \Closure|array{string, string} $handler */
-    public function post(string $path, \Closure|array $handler): RouteBuilder
+    /**
+     * @param array{string, string}|\Closure $handler
+     */
+    public function post(string $path, array|\Closure $handler): RouteBuilder
     {
         return $this->add('POST', $path, $handler);
     }
 
-    /** @param \Closure|array{string, string} $handler */
-    private function add(string $method, string $path, \Closure|array $handler): RouteBuilder
+    /**
+     * @param array{string, string}|\Closure $handler
+     */
+    private function add(string $method, string $path, array|\Closure $handler): RouteBuilder
     {
         if ($this->frozen) {
             throw new \LogicException('Route declarations are frozen.');
@@ -40,6 +55,7 @@ final class Router
 
     /**
      * @param array<array-key, mixed> $handler
+     *
      * @return array{string, string}
      */
     private static function validateHandler(array $handler): array
@@ -48,7 +64,7 @@ final class Router
             array_keys($handler) !== [0, 1]
             || !is_string($handler[0])
             || !is_string($handler[1])
-            || preg_match('/^(?:\\\\)?[a-zA-Z_][a-zA-Z0-9_]*(?:\\\\[a-zA-Z_][a-zA-Z0-9_]*)*$/D', $handler[0]) !== 1
+            || preg_match('/^\x5c?[a-zA-Z_][a-zA-Z0-9_]*(?:\x5c[a-zA-Z_][a-zA-Z0-9_]*)*$/D', $handler[0]) !== 1
             || preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $handler[1]) !== 1
             || (str_starts_with($handler[1], '__') && $handler[1] !== '__invoke')
         ) {
@@ -58,7 +74,9 @@ final class Router
         return [$handler[0], $handler[1]];
     }
 
-    /** @internal */
+    /**
+     * @internal
+     */
     public function freeze(): RouteRegistry
     {
         if ($this->frozen) {
@@ -66,22 +84,20 @@ final class Router
         }
         $this->frozen = true;
         try {
-            return new RouteRegistry(array_map(static fn (RouteBuilder $route): RouteDefinition => $route->freeze(), $this->routes));
+            return new RouteRegistry(array_map(static fn(RouteBuilder $route): RouteDefinition => $route->freeze(), $this->routes));
         } finally {
             $this->close();
         }
     }
 
-    /** @internal */
+    /**
+     * @internal
+     */
     public function close(): void
     {
         $this->frozen = true;
         foreach ($this->routes as $route) {
             $route->close();
         }
-    }
-
-    private function __clone()
-    {
     }
 }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Sloyka\Routing;
 
-use Sloyka\Core\Module;
+use Sloyka\Core\ModuleContract;
 use Sloyka\Core\Registration;
 use Sloyka\Http\DiagnosticPolicy;
 use Sloyka\Http\RequestTransport;
-use Sloyka\Http\ResultResolver;
+use Sloyka\Http\ResultResolverContract;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
@@ -20,12 +20,14 @@ use function DI\factory;
 use function DI\get;
 use function DI\value;
 
-/* Регистрирует маршруты один раз, до создания runtime-контейнера. */
-final readonly class RoutingModule implements Module
+/*
+ * Регистрирует маршруты один раз, до создания runtime-контейнера.
+ */
+final readonly class RoutingModule implements ModuleContract
 {
     /**
      * @param list<class-string<ValueResolverInterface>> $resolvers
-     * @param class-string<ResultResolver>|null $resultResolver
+     * @param class-string<ResultResolverContract>|null $resultResolver
      */
     public function __construct(
         private string $routes,
@@ -39,7 +41,9 @@ final readonly class RoutingModule implements Module
         return 'routing';
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     public function dependencies(): array
     {
         return ['http'];
@@ -50,7 +54,7 @@ final readonly class RoutingModule implements Module
         if (!is_file($this->routes) || !is_readable($this->routes)) {
             throw new \InvalidArgumentException('Routes file is not readable.');
         }
-        $declare = (static fn (string $file): mixed => require $file)($this->routes);
+        $declare = (static fn(string $file): mixed => require $file)($this->routes);
         if (!$declare instanceof \Closure) {
             throw new \InvalidArgumentException('Routes file must return a Closure.');
         }
@@ -68,22 +72,18 @@ final readonly class RoutingModule implements Module
         foreach ($this->resolvers as $resolver) {
             $resolvers[] = $resolver;
         }
-        $registration->define(ArgumentValueResolver::class, factory(static function (ContainerInterface $container) use ($resolvers): ArgumentValueResolver {
-            return new ArgumentValueResolver($container, $resolvers);
-        }), overridable: false);
+        $registration->define(ArgumentValueResolver::class, factory(static fn(ContainerInterface $container): ArgumentValueResolver => new ArgumentValueResolver($container, $resolvers)), overridable: false);
         $registration->define(ControllerResolver::class, autowire(), overridable: false);
         $resultResolver = $this->resultResolver;
         $registration->metadata('resultResolver', $resultResolver === null ? [] : ['class' => $resultResolver]);
-        $registration->define(HttpKernel::class, factory(static function (
+        $registration->define(HttpKernel::class, factory(static fn(
             ControllerResolver $controllers,
             ArgumentValueResolver $arguments,
             RequestStack $stack,
             ContainerInterface $container,
             DiagnosticPolicy $diagnostics,
             RequestTransport $transport,
-        ) use ($resultResolver): HttpKernel {
-            return HttpKernelFactory::create($controllers, $arguments, $stack, $container, $resultResolver, $diagnostics, $transport);
-        }), overridable: false);
+        ): HttpKernel => HttpKernelFactory::create($controllers, $arguments, $stack, $container, $resultResolver, $diagnostics, $transport)), overridable: false);
         $registration->define(RoutingKernel::class, autowire(), overridable: false);
         $registration->define(HttpKernelInterface::class, get(RoutingKernel::class), overridable: false);
         $registration->define(UrlGenerator::class, autowire(), overridable: false);
